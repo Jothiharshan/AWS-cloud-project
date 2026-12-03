@@ -3,222 +3,874 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A simple website deployed on Amazon EC2 as part of an AWS learning project.">
-  <title>My AWS Cloud Project</title>
+  <meta name="theme-color" content="#090e1b">
+  <meta name="description" content="An AWS learning project exploring IAM, EC2, and deploying a static website.">
+  <title>Cloud Launch — AWS IAM &amp; EC2 Project</title>
   <style>
     :root {
-      color-scheme: light;
-      --ink: #172033;
-      --muted: #596579;
-      --blue: #1769aa;
-      --pale: #eef6ff;
-      --line: #dce5ef;
+      color-scheme: dark;
+      --background: #090e1b;
+      --surface: #111a2b;
+      --surface-light: #172338;
+      --text: #f4f7fc;
+      --muted: #a4b0c4;
+      --line: rgb(184 202 230 / 13%);
+      --orange: #ffad42;
+      --cyan: #66d9e8;
+      --green: #6fe0af;
+      --content: 1160px;
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
+      min-width: 320px;
       margin: 0;
-      color: var(--ink);
-      background: #f7f9fc;
-      font: 16px/1.6 Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 75% 8%, rgb(38 89 139 / 20%), transparent 34rem),
+        radial-gradient(ellipse at 12% 35%, rgb(42 63 116 / 13%), transparent 34rem),
+        var(--background);
+      font: 16px/1.65 Inter, "Segoe UI", Arial, sans-serif;
     }
 
-    header {
-      padding: 18px 24px;
-      color: white;
-      background: #14213d;
+    a {
+      color: inherit;
     }
 
-    nav, main, footer {
-      width: min(100% - 40px, 960px);
-      margin: 0 auto;
+    a:focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 4px;
     }
 
-    nav {
+    .skip-link {
+      position: absolute;
+      top: -60px;
+      left: 16px;
+      z-index: 2;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #09111d;
+      background: var(--cyan);
+      font-weight: 700;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    .container {
+      width: min(var(--content), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: rgb(9 14 27 / 76%);
+    }
+
+    .navigation {
       display: flex;
+      min-height: 78px;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 24px;
     }
 
     .brand {
-      font-size: 1.1rem;
-      font-weight: 700;
-    }
-
-    nav a {
-      color: #dceaff;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
       text-decoration: none;
+      text-transform: uppercase;
     }
 
-    nav a:hover, nav a:focus {
-      color: white;
-      text-decoration: underline;
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgb(255 173 66 / 35%);
+      border-radius: 12px;
+      color: var(--orange);
+      background: rgb(255 173 66 / 10%);
+      font-size: 1.15rem;
     }
 
-    main {
-      padding: 56px 0;
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      font-size: 0.91rem;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-links .source-link {
+      padding: 9px 15px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--text);
     }
 
     .hero {
-      padding: 44px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: white;
-      box-shadow: 0 12px 32px rgb(23 32 51 / 7%);
+      display: grid;
+      min-height: 590px;
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: center;
+      gap: 64px;
+      padding-block: 74px 82px;
     }
 
     .eyebrow {
-      margin: 0 0 10px;
-      color: var(--blue);
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 22px;
+      color: var(--cyan);
+      font-size: 0.77rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 14px rgb(255 173 66 / 75%);
+      content: "";
+    }
+
+    h1, h2, h3, p {
+      margin-top: 0;
     }
 
     h1 {
       max-width: 650px;
-      margin: 0;
-      font-size: clamp(2rem, 5vw, 3.4rem);
-      line-height: 1.12;
+      margin-bottom: 22px;
+      font-size: clamp(3.1rem, 6vw, 5.25rem);
+      letter-spacing: -0.065em;
+      line-height: 0.99;
     }
 
-    .intro {
-      max-width: 650px;
-      margin: 18px 0 26px;
+    .headline-accent {
+      color: var(--orange);
+    }
+
+    .hero-copy {
+      max-width: 570px;
+      margin-bottom: 30px;
       color: var(--muted);
       font-size: 1.1rem;
     }
 
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 13px;
+    }
+
     .button {
-      display: inline-block;
-      padding: 11px 18px;
-      border-radius: 8px;
-      color: white;
-      background: var(--blue);
-      font-weight: 700;
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 19px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 750;
       text-decoration: none;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
     }
 
-    .button:hover, .button:focus {
-      background: #10558d;
+    .button:hover {
+      transform: translateY(-2px);
     }
 
-    section {
-      margin-top: 32px;
-      padding: 28px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: white;
+    .button-primary {
+      color: #201406;
+      background: var(--orange);
+      box-shadow: 0 8px 26px rgb(255 173 66 / 17%);
     }
 
-    h2 {
-      margin: 0 0 12px;
-      font-size: 1.45rem;
+    .button-primary:hover {
+      background: #ffc16f;
     }
 
-    section p {
-      margin: 0;
-      color: var(--muted);
+    .button-secondary {
+      border-color: var(--line);
+      color: var(--text);
+      background: rgb(255 255 255 / 3%);
     }
 
-    .steps {
+    .button-secondary:hover {
+      border-color: rgb(102 217 232 / 45%);
+      background: rgb(102 217 232 / 7%);
+    }
+
+    .button-arrow {
+      font-size: 1.15rem;
+    }
+
+    .hero-note {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 28px 0 0;
+      color: #8492a8;
+      font-size: 0.83rem;
+    }
+
+    .hero-note span {
+      color: var(--green);
+    }
+
+    .blueprint {
+      position: relative;
+      padding: 25px;
+      border: 1px solid rgb(147 177 218 / 20%);
+      border-radius: 20px;
+      background:
+        linear-gradient(145deg, rgb(29 44 68 / 94%), rgb(14 22 37 / 98%));
+      box-shadow: 0 30px 90px rgb(0 0 0 / 28%), inset 0 1px rgb(255 255 255 / 5%);
+    }
+
+    .blueprint::before {
+      position: absolute;
+      z-index: -1;
+      inset: 18% -12% -12% 18%;
+      border-radius: 50%;
+      background: rgb(45 137 177 / 18%);
+      content: "";
+      filter: blur(55px);
+    }
+
+    .blueprint-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .blueprint-label {
+      color: #dce5f4;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .blueprint-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--green);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .blueprint-status::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+    }
+
+    .diagram {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 14px;
-      margin-top: 20px;
+      grid-template-columns: 1fr 34px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 26px 0;
     }
 
-    .step {
-      padding: 18px;
-      border-radius: 10px;
-      background: var(--pale);
-    }
-
-    .step strong {
-      display: block;
-      margin-bottom: 5px;
-    }
-
-    footer {
-      padding: 0 0 30px;
-      color: var(--muted);
+    .diagram-node {
+      display: flex;
+      min-height: 104px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px;
+      border: 1px solid rgb(164 183 211 / 15%);
+      border-radius: 13px;
+      background: rgb(255 255 255 / 3%);
       text-align: center;
     }
 
-    @media (max-width: 560px) {
-      nav, main, footer {
-        width: min(100% - 28px, 960px);
+    .node-icon {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--cyan);
+      background: rgb(102 217 232 / 10%);
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .diagram-node:last-child .node-icon {
+      color: var(--orange);
+      background: rgb(255 173 66 / 11%);
+    }
+
+    .node-title {
+      font-size: 0.78rem;
+      font-weight: 750;
+    }
+
+    .node-caption {
+      color: #8e9db3;
+      font-size: 0.68rem;
+    }
+
+    .diagram-arrow {
+      color: #8293ac;
+      font-size: 1.25rem;
+      text-align: center;
+    }
+
+    .security-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid rgb(111 224 175 / 18%);
+      border-radius: 11px;
+      background: rgb(111 224 175 / 5%);
+    }
+
+    .security-icon {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--green);
+      background: rgb(111 224 175 / 12%);
+      font-weight: 800;
+    }
+
+    .security-copy strong, .security-copy small {
+      display: block;
+    }
+
+    .security-copy strong {
+      font-size: 0.77rem;
+    }
+
+    .security-copy small {
+      margin-top: 2px;
+      color: #91a197;
+      font-size: 0.68rem;
+    }
+
+    .section {
+      padding-block: 78px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    .section-kicker {
+      margin-bottom: 9px;
+      color: var(--cyan);
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin-bottom: 0;
+      font-size: clamp(1.9rem, 3.8vw, 2.8rem);
+      letter-spacing: -0.045em;
+      line-height: 1.1;
+    }
+
+    .section-intro {
+      max-width: 390px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .objectives {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .objective-card {
+      min-height: 218px;
+      padding: 23px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgb(22 34 54 / 92%), rgb(15 23 38 / 92%));
+      transition: border-color 180ms ease, transform 180ms ease;
+    }
+
+    .objective-card:hover {
+      transform: translateY(-4px);
+      border-color: rgb(102 217 232 / 35%);
+    }
+
+    .objective-icon {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      margin-bottom: 19px;
+      place-items: center;
+      border: 1px solid rgb(102 217 232 / 20%);
+      border-radius: 12px;
+      color: var(--cyan);
+      background: rgb(102 217 232 / 8%);
+      font-size: 0.82rem;
+      font-weight: 850;
+    }
+
+    .objective-card:nth-child(2) .objective-icon {
+      border-color: rgb(255 173 66 / 22%);
+      color: var(--orange);
+      background: rgb(255 173 66 / 8%);
+    }
+
+    .objective-card:nth-child(3) .objective-icon {
+      border-color: rgb(111 224 175 / 22%);
+      color: var(--green);
+      background: rgb(111 224 175 / 8%);
+    }
+
+    .objective-card h3 {
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+
+    .objective-card p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 0.87rem;
+    }
+
+    .roadmap {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      margin-top: 32px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgb(17 26 43 / 76%);
+    }
+
+    .roadmap-step {
+      position: relative;
+      min-height: 170px;
+      padding: 24px;
+    }
+
+    .roadmap-step + .roadmap-step {
+      border-left: 1px solid var(--line);
+    }
+
+    .step-number {
+      display: block;
+      margin-bottom: 15px;
+      color: var(--orange);
+      font-size: 0.75rem;
+      font-weight: 850;
+      letter-spacing: 0.12em;
+    }
+
+    .roadmap-step h3 {
+      margin-bottom: 7px;
+      font-size: 0.96rem;
+    }
+
+    .roadmap-step p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .closing {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-block: 5px 78px;
+      padding: 28px 30px;
+      border: 1px solid rgb(255 173 66 / 20%);
+      border-radius: 15px;
+      background:
+        radial-gradient(ellipse at 85% 50%, rgb(255 173 66 / 10%), transparent 55%),
+        #121b2b;
+    }
+
+    .closing h2 {
+      margin-bottom: 7px;
+      font-size: 1.45rem;
+    }
+
+    .closing p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 0.87rem;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--line);
+    }
+
+    .footer-inner {
+      display: flex;
+      min-height: 78px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      color: #8491a6;
+      font-size: 0.78rem;
+    }
+
+    .footer-inner p {
+      margin: 0;
+    }
+
+    .footer-inner a {
+      color: #bcc7d7;
+      text-decoration: none;
+    }
+
+    .footer-inner a:hover {
+      color: var(--cyan);
+    }
+
+    @media (max-width: 850px) {
+      .hero {
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 48px;
+        padding-block: 70px;
+      }
+
+      .hero-copy {
+        max-width: 660px;
+      }
+
+      .blueprint {
+        width: min(100%, 560px);
+      }
+
+      .section-heading {
+        align-items: start;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .section-intro {
+        max-width: 600px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        width: min(var(--content), calc(100% - 36px));
+      }
+
+      .navigation {
+        min-height: 68px;
+      }
+
+      .brand {
+        font-size: 0.78rem;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+      }
+
+      .nav-links {
+        gap: 14px;
+      }
+
+      .nav-links a {
+        font-size: 0.79rem;
+      }
+
+      .nav-links .source-link {
+        padding: 7px 10px;
       }
 
       .hero {
-        padding: 28px 22px;
+        gap: 38px;
+        padding-block: 60px;
       }
 
-      section {
-        padding: 22px;
+      h1 {
+        font-size: clamp(2.85rem, 13vw, 4.3rem);
+      }
+
+      .hero-copy {
+        font-size: 1rem;
+      }
+
+      .blueprint {
+        padding: 18px;
+      }
+
+      .diagram {
+        grid-template-columns: 1fr 20px 1fr;
+        gap: 6px;
+      }
+
+      .diagram-node {
+        min-height: 95px;
+        padding: 9px 5px;
+      }
+
+      .section {
+        padding-block: 60px;
+      }
+
+      .objectives, .roadmap {
+        grid-template-columns: 1fr;
+      }
+
+      .objective-card {
+        min-height: 0;
+      }
+
+      .roadmap-step {
+        min-height: 0;
+      }
+
+      .roadmap-step + .roadmap-step {
+        border-top: 1px solid var(--line);
+        border-left: 0;
+      }
+
+      .closing {
+        align-items: start;
+        flex-direction: column;
+        margin-bottom: 56px;
+        padding: 23px;
+      }
+
+      .footer-inner {
+        min-height: 72px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .container {
+        width: calc(100% - 28px);
+      }
+
+      .brand {
+        gap: 8px;
+        font-size: 0.7rem;
+        letter-spacing: 0.07em;
+      }
+
+      .nav-links {
+        gap: 10px;
+      }
+
+      .nav-links a {
+        font-size: 0.74rem;
+      }
+
+      .hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .button {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
       }
     }
   </style>
 </head>
 <body>
-  <header>
-    <nav aria-label="Main navigation">
-      <span class="brand">My AWS Project</span>
-      <a href="#about">About this project</a>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <nav class="navigation container" aria-label="Main navigation">
+      <a class="brand" href="#" aria-label="Cloud Launch home">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>Cloud Launch</span>
+      </a>
+      <div class="nav-links">
+        <a href="#objectives">Project</a>
+        <a href="#roadmap">Roadmap</a>
+        <a class="source-link" href="https://github.com/Jothiharshan/AWS-cloud-project" target="_blank" rel="noopener noreferrer">Source code ↗</a>
+      </div>
     </nav>
   </header>
 
-  <main>
-    <div class="hero">
-      <p class="eyebrow">Learning AWS · IAM &amp; EC2</p>
-      <h1>My first website in the cloud</h1>
-      <p class="intro">
-        This simple website is hosted on an Amazon EC2 server. I’m learning how
-        cloud computing works by configuring access, launching a server, and
-        publishing a web page.
-      </p>
-      <a class="button" href="#about">Explore the project</a>
+  <main id="main">
+    <div class="container">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <p class="eyebrow">AWS learning project · Module 02</p>
+          <h1 id="hero-title">A first step into the <span class="headline-accent">cloud.</span></h1>
+          <p class="hero-copy">
+            Exploring how secure access, virtual servers, and a little HTML come
+            together to bring a website online.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#roadmap">Explore the project <span class="button-arrow" aria-hidden="true">→</span></a>
+            <a class="button button-secondary" href="https://github.com/Jothiharshan/AWS-cloud-project" target="_blank" rel="noopener noreferrer">View source code ↗</a>
+          </div>
+          <p class="hero-note"><span aria-hidden="true">●</span> Static website · Built for an EC2 deployment</p>
+        </div>
+
+        <aside class="blueprint" aria-label="Target website deployment architecture">
+          <div class="blueprint-top">
+            <span class="blueprint-label">Deployment blueprint</span>
+            <span class="blueprint-status">Project overview</span>
+          </div>
+          <div class="diagram" aria-label="Browser connects through a security group to an EC2 web server">
+            <div class="diagram-node">
+              <span class="node-icon" aria-hidden="true">01</span>
+              <span class="node-title">Web browser</span>
+              <span class="node-caption">A visitor arrives</span>
+            </div>
+            <span class="diagram-arrow" aria-hidden="true">→</span>
+            <div class="diagram-node">
+              <span class="node-icon" aria-hidden="true">02</span>
+              <span class="node-title">Amazon EC2</span>
+              <span class="node-caption">Web server hosts the page</span>
+            </div>
+          </div>
+          <div class="security-bar">
+            <span class="security-icon" aria-hidden="true">✓</span>
+            <span class="security-copy">
+              <strong>Protected by IAM &amp; a security group</strong>
+              <small>Access follows the principle of least privilege</small>
+            </span>
+          </div>
+        </aside>
+      </section>
+
+      <section class="section" id="objectives" aria-labelledby="objectives-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">What this project covers</p>
+            <h2 id="objectives-title">The building blocks<br>of a cloud website.</h2>
+          </div>
+          <p class="section-intro">
+            A hands-on introduction to the tools and concepts behind a secure,
+            publicly accessible website.
+          </p>
+        </div>
+
+        <div class="objectives">
+          <article class="objective-card">
+            <span class="objective-icon" aria-hidden="true">IAM</span>
+            <h3>Identity &amp; access</h3>
+            <p>Understand IAM users, groups, roles, policies, and why permissions should follow least privilege.</p>
+          </article>
+          <article class="objective-card">
+            <span class="objective-icon" aria-hidden="true">EC2</span>
+            <h3>A virtual server</h3>
+            <p>Launch an EC2 instance and use a security group to control allowed network traffic.</p>
+          </article>
+          <article class="objective-card">
+            <span class="objective-icon" aria-hidden="true">&lt;/&gt;</span>
+            <h3>A website in the cloud</h3>
+            <p>Install a web server and publish a lightweight, responsive HTML page.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="roadmap" aria-labelledby="roadmap-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">The journey</p>
+            <h2 id="roadmap-title">From setup to live page.</h2>
+          </div>
+          <p class="section-intro">
+            Three practical steps turn the concepts into a working deployment.
+          </p>
+        </div>
+
+        <div class="roadmap">
+          <article class="roadmap-step">
+            <span class="step-number">STEP 01</span>
+            <h3>Set up secure access</h3>
+            <p>Learn how IAM identities and policies control access to AWS resources.</p>
+          </article>
+          <article class="roadmap-step">
+            <span class="step-number">STEP 02</span>
+            <h3>Launch the instance</h3>
+            <p>Configure EC2 and allow only the network traffic the website needs.</p>
+          </article>
+          <article class="roadmap-step">
+            <span class="step-number">STEP 03</span>
+            <h3>Publish the website</h3>
+            <p>Install a web server, add the HTML page, and test the public URL.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="closing" aria-labelledby="closing-title">
+        <div>
+          <h2 id="closing-title">Built to learn by doing.</h2>
+          <p>A small project, a real cloud workflow, and a solid foundation to build on.</p>
+        </div>
+        <a class="button button-primary" href="https://github.com/Jothiharshan/AWS-cloud-project" target="_blank" rel="noopener noreferrer">Explore the code <span class="button-arrow" aria-hidden="true">→</span></a>
+      </section>
     </div>
-
-    <section id="about">
-      <h2>About this project</h2>
-      <p>
-        The goal is to practise the basics of AWS Identity and Access Management
-        (IAM) and Amazon EC2, then make a static HTML website available on the
-        internet.
-      </p>
-      <div class="steps">
-        <div class="step">
-          <strong>1. Manage access</strong>
-          Learn about IAM users, groups, roles, and permissions.
-        </div>
-        <div class="step">
-          <strong>2. Launch a server</strong>
-          Create an EC2 instance and configure its security group.
-        </div>
-        <div class="step">
-          <strong>3. Publish this page</strong>
-          Install a web server and serve this HTML file from EC2.
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2>What I’m learning</h2>
-      <p>
-        This project is helping me understand least-privilege access, basic
-        server setup, and how a website gets from a local file to a live URL.
-      </p>
-    </section>
   </main>
 
-  <footer>
-    <p>Built as a beginner AWS learning project.</p>
+  <footer class="site-footer">
+    <div class="footer-inner container">
+      <p>Cloud Launch <span aria-hidden="true">·</span> AWS IAM &amp; EC2 learning project</p>
+      <a href="https://github.com/Jothiharshan/AWS-cloud-project" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a>
+    </div>
   </footer>
 </body>
 </html>
